@@ -127,16 +127,57 @@ function chips() {
 }
 const pick = e => { const b = e.target.closest(".chip"); if (!b) return; cat = b.textContent === "All" ? "" : b.textContent; chips(); cur === "discover" ? load() : go("discover"); };
 $("chips").onclick = pick; $("hchips").onclick = pick;
+document.querySelectorAll(".hero-spotlight [data-category]").forEach(link => {
+  link.onclick = e => { e.preventDefault(); cat = link.dataset.category; chips(); go("discover"); };
+});
 ["city", "fv", "so"].forEach(i => $(i).addEventListener("change", load));
 let tm; $("q").addEventListener("input", () => { clearTimeout(tm); tm = setTimeout(load, 300); });
 $("hform").onsubmit = e => { e.preventDefault(); $("q").value = $("hq").value; go("discover"); };
 $("profileBtn").onclick = () => go("account");
+$("themeQuick").onclick = () => { go("account"); setTimeout(() => $("appearance")?.scrollIntoView({ behavior:"smooth", block:"start" }), 80); };
 $("homeCta").onclick = () => (user ? editListing(null) : need("list your business"));
+
+/* ---------- appearance ---------- */
+const themeKey = "bizora-theme";
+const accentKey = "bizora-accent";
+
+function applyAppearance() {
+  let mode = localStorage.getItem(themeKey) || "system";
+  if (!["light", "dark", "system"].includes(mode)) mode = "system";
+  const accent = localStorage.getItem(accentKey) || "gold";
+  const resolved = mode === "system" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : mode;
+  document.documentElement.dataset.theme = resolved;
+  document.documentElement.dataset.accent = accent;
+  document.querySelectorAll("[data-theme-option]").forEach(button => {
+    const selected = button.dataset.themeOption === mode;
+    button.setAttribute("aria-checked", String(selected));
+  });
+  document.querySelectorAll("[data-accent]").forEach(button => {
+    button.setAttribute("aria-checked", String(button.dataset.accent === accent));
+  });
+}
+
+function setAppearance(mode, accent) {
+  if (mode) localStorage.setItem(themeKey, mode);
+  if (accent) localStorage.setItem(accentKey, accent);
+  applyAppearance();
+  toast("Appearance updated.");
+}
+
+document.querySelectorAll("[data-theme-option]").forEach(button => {
+  button.onclick = () => setAppearance(button.dataset.themeOption, null);
+});
+document.querySelectorAll("[data-accent]").forEach(button => {
+  button.onclick = () => setAppearance(null, button.dataset.accent);
+});
+matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", applyAppearance);
+applyAppearance();
 
 /* ---------- businesses ---------- */
 function cardsHtml(rows, empty) {
   rows.forEach(b => (cache[b.id] = b));
   return rows.length ? rows.map(b => `<button class="card${b.promoted ? " feat" : ""}" data-id="${b.id}">
+    <div class="card-photo">${b.image_url ? `<img src="${esc(b.image_url)}" alt="${esc(b.name)}">` : `<span aria-hidden="true">${esc((b.name || "?")[0])}</span>`}</div>
     <div class="row"><div class="av">${esc(b.name[0])}</div><div><strong>${esc(b.name)}</strong><div class="meta">${esc(b.category)} · ${esc(b.city)}, ${esc(b.country)}</div></div></div>
     <div class="meta">${esc((b.description || "").slice(0, 110))}</div>
     <div class="row">${b.review_count ? `<span class="star">★ ${Number(b.rating).toFixed(1)}</span><span class="meta">(${b.review_count})</span>` : `<span class="meta">No reviews yet</span>`}
@@ -186,7 +227,7 @@ async function openBiz(id) {
   if (!b) return;
   const { data: rv } = await sb.from("reviews").select("rating,comment,profiles(full_name)").eq("business_id", id).order("created_at", { ascending: false });
   const mine = user && b.owner_id === user.id, on = saved.has(id), wa = digits(b.phone), d = $("dBiz");
-  d.innerHTML = `<div class="dlg"><div class="row"><div class="av">${esc(b.name[0])}</div><div><h2>${esc(b.name)}</h2><div class="meta">${esc(b.category)} · ${esc(b.city)}, ${esc(b.country)}</div></div></div>
+  d.innerHTML = `<div class="dlg"><div class="biz-cover">${b.image_url ? `<img src="${esc(b.image_url)}" alt="${esc(b.name)}">` : `<span aria-hidden="true">${esc((b.name || "?")[0])}</span>`}</div><div class="row"><div class="av">${esc(b.name[0])}</div><div><h2>${esc(b.name)}</h2><div class="meta">${esc(b.category)} · ${esc(b.city)}, ${esc(b.country)}</div></div></div>
   <p>${esc(b.description)}</p>${b.hours ? `<div class="meta">Hours: ${esc(b.hours)}</div>` : ""}
   <div class="row">${b.review_count ? `<span class="star">★ ${Number(b.rating).toFixed(1)}</span>` : ""}${b.verified ? '<span class="tag ok">Verified</span>' : ""}</div>
   <div class="acts"><a class="btn pri" href="tel:+${wa}">Call</a><a class="btn" target="_blank" rel="noopener" href="https://wa.me/${wa}">WhatsApp</a>
@@ -212,21 +253,67 @@ async function openBiz(id) {
 }
 
 /* ---------- my businesses ---------- */
+let listingImageUrl = null;
+
 function editListing(b) {
   $("lTitle").textContent = b ? "Edit listing" : "List your business";
   $("lid").value = b?.id || ""; $("lname").value = b?.name || ""; $("lcat").value = b?.category || CATS[0];
   $("lcountry").value = b?.country || profile?.country || "Uganda"; datalist($("cl"), $("lcountry").value);
   $("lcity").value = b?.city || profile?.city || ""; $("lphone").value = b?.phone || profile?.phone || "";
   $("lweb").value = b?.website || ""; $("lhours").value = b?.hours || ""; $("ldesc").value = b?.description || "";
+  listingImageUrl = b?.image_url || null;
+  $("limage").value = "";
+  $("limagePreview").hidden = !listingImageUrl;
+  $("limagePreview").innerHTML = listingImageUrl ? `<img src="${esc(listingImageUrl)}" alt="Current cover photo">` : "";
   $("dListing").showModal();
 }
+$ ("limage").onchange = () => {
+  const file = $("limage").files[0];
+  if (!file) return;
+  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024) {
+    $("limage").value = "";
+    return toast("Choose a JPG, PNG, or WebP image under 5 MB.");
+  }
+  const previewUrl = URL.createObjectURL(file);
+  $("limagePreview").innerHTML = `<img src="${previewUrl}" alt="Cover photo preview">`;
+  $("limagePreview").hidden = false;
+};
 $("addBtn").onclick = () => editListing(null);
 $("lForm").onsubmit = async e => {
   e.preventDefault();
-  const row = { name: $("lname").value.trim(), category: $("lcat").value, country: $("lcountry").value, city: $("lcity").value.trim(),
-    phone: $("lphone").value.trim(), website: $("lweb").value.trim() || null, hours: $("lhours").value.trim() || null, description: $("ldesc").value.trim() };
+  const name = $("lname").value.trim();
+  const city = $("lcity").value.trim();
+  const phone = $("lphone").value.trim();
+  const description = $("ldesc").value.trim();
+  if (name.length < 2) return toast("Enter the full business name.");
+  if (!city) return toast("Enter the city where the business operates.");
+  if (digits(phone).length < 7) return toast("Enter a valid phone or WhatsApp number with country code.");
+  if (description.length < 20) return toast("Write at least 20 characters describing what the business offers.");
+
+  const publishButton = $("lForm").querySelector("button[type='submit'], button:not([type])");
+  const originalText = publishButton.textContent;
+  publishButton.disabled = true; publishButton.textContent = "Publishing…";
+  const imageFile = $("limage").files[0];
+  if (imageFile) {
+    if (demoMode) {
+      listingImageUrl = URL.createObjectURL(imageFile);
+    } else {
+      const extension = imageFile.type === "image/jpeg" ? "jpg" : imageFile.type === "image/png" ? "png" : "webp";
+      const path = `${user.id}/${globalThis.crypto?.randomUUID?.() || Date.now()}.${extension}`;
+      const upload = await sb.storage.from("business-images").upload(path, imageFile, { cacheControl:"3600", contentType:imageFile.type, upsert:false });
+      if (upload.error) {
+        publishButton.disabled = false; publishButton.textContent = originalText;
+        return toast(`Could not upload photo: ${upload.error.message}`);
+      }
+      listingImageUrl = sb.storage.from("business-images").getPublicUrl(path).data.publicUrl;
+    }
+  }
+  const row = { name, category: $("lcat").value, country: $("lcountry").value, city,
+    phone, website: $("lweb").value.trim() || null, hours: $("lhours").value.trim() || null, description, image_url:listingImageUrl,
+    ...(demoMode ? {} : { owner_id:user.id }) };
   const id = $("lid").value;
   const { error } = id ? await sb.from("businesses").update(row).eq("id", id) : await sb.from("businesses").insert(row);
+  publishButton.disabled = false; publishButton.textContent = originalText;
   if (error) return toast(error.message);
   $("dListing").close(); toast(id ? "Listing updated." : "Your business is live."); if (id) delete cache[id];
   if (cur === "account" || cur === "biz") refresh(); else go("biz");
@@ -270,7 +357,23 @@ $("authForm").onsubmit = async e => {
   $("dAuth").close(); $("authForm").reset();
   if (demoMode) await setUser(r.data.session?.user ?? r.data.user ?? null);
 };
-$("google").onclick = () => sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin } });
+$("google").onclick = async () => {
+  const button = $("google");
+  button.disabled = true;
+  button.textContent = "Connecting to Google…";
+  const redirectTo = ["http:", "https:"].includes(location.protocol)
+    ? location.origin
+    : (window.BIZORA_CONFIG?.AUTH_REDIRECT_URL || "https://bizora-webapp.vercel.app");
+  try {
+    const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo } });
+    if (error) toast(`Google sign-in failed: ${error.message}`);
+  } catch (error) {
+    toast(`Google sign-in failed: ${error.message || "Please try again."}`);
+  } finally {
+    button.disabled = false;
+    button.textContent = "Continue with Google";
+  }
+};
 
 function avatarHtml() {
   if (profile?.avatar_url) return `<img src="${esc(profile.avatar_url)}" alt="">`;
@@ -318,7 +421,13 @@ async function setUser(u) {
     if (demoMode) {
       profile = JSON.parse(localStorage.getItem("bizora-demo-profile") || "null") || { id:u.id, full_name:"BIZORA Demo User", bio:"", phone:"", country:"Uganda", city:"Kampala", avatar_url:null };
     } else {
-      profile = (await sb.from("profiles").select("*").eq("id", u.id).single()).data;
+      const profileResult = await sb.from("profiles").select("*").eq("id", u.id).single();
+      profile = profileResult.data;
+      if (!profile) {
+        const newProfile = { id:u.id, full_name:u.user_metadata?.full_name || u.email?.split("@")[0] || "", bio:"", phone:"", country:null, city:"", avatar_url:u.user_metadata?.avatar_url || u.user_metadata?.picture || null };
+        const { data: savedProfile, error: profileError } = await sb.from("profiles").upsert(newProfile, { onConflict:"id" }).select("*").single();
+        if (!profileError) profile = savedProfile;
+      }
       saved = new Set(((await sb.from("saved").select("business_id")).data || []).map(r => r.business_id));
     }
   }
