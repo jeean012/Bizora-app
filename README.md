@@ -4,7 +4,7 @@ A worldwide business directory: search, discover, list a business, reviews, save
 No build step. Plain HTML, CSS and JavaScript, with Supabase for accounts and data and one small serverless function for the AI.
 
 ## Files
-- `index.html`, `style.css`, `app.js`: the website. Main menu: Home, Discover, Businesses, Saved, Account (always at the top, scrolls sideways on small phones)
+- `index.html`, `style.css`, `app.js`: the website. Main menu: Home, Discover, Businesses, Saved, Account.
 - `config.js`: your Supabase keys
 - `favicon.svg`, `favicon.ico`, `apple-touch-icon.png`, `icon-*.png`, `logo.svg`, `manifest.webmanifest`: logo, browser tab icon and installable-app icons
 - `terms.html`, `privacy.html`: starter drafts only. Have a lawyer review them and add your contact email before launch
@@ -16,14 +16,15 @@ No build step. Plain HTML, CSS and JavaScript, with Supabase for accounts and da
 1. **Database.** Create a free project at supabase.com. Open SQL Editor, paste all of `schema.sql`, click Run.
 	If the database is already set up, run the latest `schema.sql` again after pulling changes so new columns, buckets, and policies are applied.
 2. **Keys.** In Supabase go to Project Settings > API. Copy the Project URL and the anon public key into `config.js`.
-3. **Sign-in.** In Authentication > Providers, Email is on by default. For Google sign-in, enable the Google provider and follow Supabase's steps. Under Authentication > URL Configuration, set Site URL to your live address once you have it.
-4. **Test locally (optional).** In this folder run `npx serve` and open the address it prints.
+3. **Sign-in.** In Authentication > Providers, enable Google and enter the Google OAuth client ID and secret. Under Authentication > URL Configuration, set Site URL to `https://bizora-web-app.vercel.app` and add `https://bizora-web-app.vercel.app/**` to Redirect URLs. In Google Cloud, add `https://YOUR-PROJECT-REF.supabase.co/auth/v1/callback` as an authorized redirect URI.
+4. **Test locally (optional).** Serve the folder over HTTP with VS Code Live Server. Add its exact local origin (for example `http://localhost:5500/**`) to Supabase Redirect URLs and its origin to Google OAuth authorized JavaScript origins. Do not use a `file://` URL for OAuth.
 5. **Deploy.** Put this folder in a GitHub repository, then import it at vercel.com (no framework, no build command).
 6. **AI guide.** In Vercel > Project Settings > Environment Variables add `ANTHROPIC_API_KEY` with your key from console.anthropic.com, then redeploy.
-7. **Domain.** Add your own domain in Vercel > Domains, and update the Site URL in Supabase.
+7. **Domain.** If you add a custom domain, set `AUTH_REDIRECT_URL` in `config.js` and update Supabase Site URL, Redirect URLs, and Google authorized JavaScript origins to that domain.
 
 ## Running the platform
-- **Business cover photos:** owners can upload an optional JPG, PNG, or WebP cover image up to 5 MB. Images are stored in the public `business-images` bucket; upload policies restrict writes to each owner's folder.
+- **Business cover photos:** owners can upload an optional JPG, PNG, or WebP cover image up to 5 MB. Images are stored in the public `business-images` bucket; upload policies restrict writes to each owner's folder. The latest `schema.sql` creates the bucket and adds the listing image column.
+- **Profile privacy:** full profile fields are readable only by the profile owner. Public review attribution uses the limited `profile_public` view, which exposes only display name and avatar.
 - **Verified badge and Promoted listings:** open Supabase > Table Editor > `businesses` and tick `verified` or `promoted` on a row. Owners cannot set these themselves. When you start charging for promotion, tick `promoted` after payment.
 - **Removing bad listings:** delete the row in the Table Editor.
 
