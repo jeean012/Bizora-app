@@ -225,7 +225,12 @@ async function loadSaved() {
 async function openBiz(id) {
   const b = cache[id] || (await sb.from("business_list").select("*").eq("id", id).single()).data;
   if (!b) return;
-  const { data: rv } = await sb.from("reviews").select("rating,comment,profiles(full_name)").eq("business_id", id).order("created_at", { ascending: false });
+  const { data: rv } = await sb.from("reviews").select("rating,comment,user_id").eq("business_id", id).order("created_at", { ascending: false });
+  const reviewerIds = [...new Set((rv || []).map(review => review.user_id))];
+  const reviewerProfiles = reviewerIds.length
+    ? (await sb.from("profile_public").select("id,full_name").in("id", reviewerIds)).data || []
+    : [];
+  const reviewerNames = new Map(reviewerProfiles.map(reviewer => [reviewer.id, reviewer.full_name]));
   const mine = user && b.owner_id === user.id, on = saved.has(id), wa = digits(b.phone), d = $("dBiz");
   d.innerHTML = `<div class="dlg"><div class="biz-cover">${b.image_url ? `<img src="${esc(b.image_url)}" alt="${esc(b.name)}">` : `<span aria-hidden="true">${esc((b.name || "?")[0])}</span>`}</div><div class="row"><div class="av">${esc(b.name[0])}</div><div><h2>${esc(b.name)}</h2><div class="meta">${esc(b.category)} · ${esc(b.city)}, ${esc(b.country)}</div></div></div>
   <p>${esc(b.description)}</p>${b.hours ? `<div class="meta">Hours: ${esc(b.hours)}</div>` : ""}
@@ -233,7 +238,7 @@ async function openBiz(id) {
   <div class="acts"><a class="btn pri" href="tel:+${wa}">Call</a><a class="btn" target="_blank" rel="noopener" href="https://wa.me/${wa}">WhatsApp</a>
   ${/^https?:\/\//.test(b.website || "") ? `<a class="btn" target="_blank" rel="noopener" href="${esc(b.website)}">Website</a>` : ""}
   <button class="btn" id="sv">${on ? "Saved" : "Save"}</button>${mine ? '<button class="btn" id="ed">Edit</button>' : ""}<button class="btn" data-close>Close</button></div>
-  <h3>Reviews</h3>${(rv || []).length ? rv.map(r => `<div class="rev"><strong>${esc(r.profiles?.full_name || "Customer")}</strong> <span class="star">${"★".repeat(r.rating)}</span><br>${esc(r.comment)}</div>`).join("") : '<div class="meta">No reviews yet. Be the first.</div>'}
+  <h3>Reviews</h3>${(rv || []).length ? rv.map(r => `<div class="rev"><strong>${esc(reviewerNames.get(r.user_id) || "Customer")}</strong> <span class="star">${"★".repeat(r.rating)}</span><br>${esc(r.comment)}</div>`).join("") : '<div class="meta">No reviews yet. Be the first.</div>'}
   <form class="f" id="rf"><select id="rs" aria-label="Rating"><option value="5">5 stars</option><option value="4">4 stars</option><option value="3">3 stars</option><option value="2">2 stars</option><option value="1">1 star</option></select>
   <input id="rt" placeholder="Write a review" required><button class="btn ink">Post review</button></form></div>`;
   if (!d.open) d.showModal();
@@ -363,7 +368,7 @@ $("google").onclick = async () => {
   button.textContent = "Connecting to Google…";
   const redirectTo = ["http:", "https:"].includes(location.protocol)
     ? location.origin
-    : (window.BIZORA_CONFIG?.AUTH_REDIRECT_URL || "https://bizora-webapp.vercel.app");
+    : (window.BIZORA_CONFIG?.AUTH_REDIRECT_URL || "https://bizora-web-app.vercel.app");
   try {
     const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo } });
     if (error) toast(`Google sign-in failed: ${error.message}`);
