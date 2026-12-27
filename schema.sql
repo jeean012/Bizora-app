@@ -39,6 +39,11 @@ select b.id, b.owner_id, b.name, b.category, b.country, b.city, b.description,
 from public.businesses b left join public.reviews r on r.business_id = b.id
 group by b.id;
 
+create or replace view public.profile_public with (security_invoker = off) as
+select id, full_name, avatar_url from public.profiles;
+revoke all on public.profile_public from public;
+grant select on public.profile_public to anon, authenticated;
+
 -- Row level security: this is what keeps data safe even though the anon key is public.
 alter table public.profiles   enable row level security;
 alter table public.businesses enable row level security;
@@ -46,11 +51,14 @@ alter table public.reviews    enable row level security;
 alter table public.saved      enable row level security;
 
 drop policy if exists "profiles are public" on public.profiles;
+drop policy if exists "read own profile" on public.profiles;
 drop policy if exists "edit own profile" on public.profiles;
 drop policy if exists "create own profile" on public.profiles;
-create policy "profiles are public" on public.profiles for select using (true);
+create policy "read own profile" on public.profiles for select using (auth.uid() = id);
 create policy "edit own profile" on public.profiles for update using (auth.uid() = id) with check (auth.uid() = id);
 create policy "create own profile" on public.profiles for insert with check (auth.uid() = id);
+revoke all on public.profiles from anon;
+grant select, insert, update on public.profiles to authenticated;
 
 drop policy if exists "businesses are public" on public.businesses;
 drop policy if exists "add own business" on public.businesses;
