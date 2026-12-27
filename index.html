@@ -18,14 +18,16 @@
   <a href="#/saved" data-v="saved"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12v17l-6-4-6 4z"/></svg>Saved</a>
   <a href="#/account" data-v="account"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Account</a>
  </nav>
+ <button class="theme-btn" id="themeQuick" type="button" aria-label="Open appearance settings" title="Appearance settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
  <button class="pbtn" id="profileBtn" aria-label="Account"></button>
 </header>
 
 <main class="wrap" id="main-content">
 <section id="v-home" class="view">
- <div class="hero"><h1>Find it. Promote it. Grow it.</h1>
- <p>BIZORA connects people with businesses anywhere in the world and helps owners get found.</p>
+ <div class="hero"><div class="hero-copy"><span class="eyebrow">Explore local businesses worldwide</span><h1>Find it.<br>Grow it.</h1>
+ <p>Discover trusted services, shops and specialists wherever you are.</p>
  <form class="search" id="hform" role="search"><input id="hq" type="search" placeholder="Search a business, service or product" aria-label="Search"><button class="btn pri">Search</button></form></div>
+ <aside class="hero-spotlight" aria-label="Popular categories"><span class="spotlight-label">Popular now</span><a href="#/discover" data-category="Food"><b>Food</b><small>Restaurants & catering</small></a><a href="#/discover" data-category="Beauty"><b>Beauty</b><small>Wellness & style</small></a><a href="#/discover" data-category="Tech"><b>Tech</b><small>Digital & support</small></a></aside></div>
  <div class="chips" id="hchips" role="group" aria-label="Categories"></div>
  <div class="cta"><div><strong>Own a business?</strong><div class="meta">Get found by customers around the world. Listing is free.</div></div><button class="btn ink" id="homeCta">List your business</button></div>
  <h2 class="sec">Global businesses</h2><div class="meta" id="wcount"></div><div class="chips" id="wpills"></div><div class="grid" id="rWorld"></div>
@@ -64,6 +66,21 @@
 
 <section id="v-account" class="view" data-auth hidden>
  <h1 class="pt">Account</h1>
+ <section class="appearance-panel" id="appearance" aria-labelledby="appearance-title">
+  <div><h2 id="appearance-title">Appearance</h2><p class="meta">Personalize BIZORA on this device.</p></div>
+  <div class="theme-row">
+   <div class="theme-mode" role="radiogroup" aria-label="Color mode">
+    <button type="button" class="theme-option" data-theme-option="light" role="radio" aria-checked="false">Light</button>
+    <button type="button" class="theme-option" data-theme-option="dark" role="radio" aria-checked="false">Dark</button>
+    <button type="button" class="theme-option" data-theme-option="system" role="radio" aria-checked="false">System</button>
+   </div>
+   <div class="accent-picker" role="radiogroup" aria-label="Accent color">
+    <button type="button" class="swatch" data-accent="gold" aria-label="Gold accent" role="radio" aria-checked="false"></button>
+    <button type="button" class="swatch" data-accent="blue" aria-label="Blue accent" role="radio" aria-checked="false"></button>
+    <button type="button" class="swatch" data-accent="green" aria-label="Green accent" role="radio" aria-checked="false"></button>
+   </div>
+  </div>
+ </section>
  <div class="gate"><p>Sign in to create and edit your profile.</p><button class="btn pri" data-auth>Sign in or create account</button></div>
  <div class="gated" hidden>
   <form class="f acct" id="pForm">
@@ -101,14 +118,15 @@
 
 <dialog id="dListing"><div class="dlg"><h2 id="lTitle">List your business</h2>
 <form class="f" id="lForm"><input type="hidden" id="lid">
- <input id="lname" placeholder="Business name" required>
- <select id="lcat" required aria-label="Category"></select>
- <select id="lcountry" required aria-label="Country"></select>
- <input id="lcity" list="cl" placeholder="City" required><datalist id="cl"></datalist>
- <input id="lphone" placeholder="Phone / WhatsApp with country code" required inputmode="tel">
- <input id="lweb" type="url" placeholder="Website (optional)">
- <input id="lhours" placeholder="Opening hours, e.g. Mon-Sat 8am-6pm">
- <textarea id="ldesc" rows="3" placeholder="What do you offer?" required></textarea>
+ <label for="lname">Business name</label><input id="lname" placeholder="Business name" required>
+ <label for="lcat">Category</label><select id="lcat" required aria-label="Category"></select>
+ <label for="lcountry">Country</label><select id="lcountry" required aria-label="Country"></select>
+ <label for="lcity">City</label><input id="lcity" list="cl" placeholder="City" required><datalist id="cl"></datalist>
+ <label for="lphone">Phone / WhatsApp</label><input id="lphone" placeholder="Phone / WhatsApp with country code" required inputmode="tel">
+ <div class="photo-upload"><label for="limage">Cover photo <span class="meta">(optional, up to 5 MB)</span></label><input id="limage" type="file" accept="image/jpeg,image/png,image/webp"><div id="limagePreview" class="listing-preview" hidden></div></div>
+ <label for="lweb">Website <span class="meta">(optional)</span></label><input id="lweb" type="url" placeholder="https://yourbusiness.com">
+ <label for="lhours">Opening hours <span class="meta">(optional)</span></label><input id="lhours" placeholder="Mon-Sat 8am-6pm">
+ <label for="ldesc">What do you offer?</label><textarea id="ldesc" rows="3" placeholder="Describe your products or services" minlength="20" required></textarea>
  <div class="acts"><button class="btn pri">Publish</button><button class="btn" type="button" data-close>Cancel</button></div>
 </form></div></dialog>
 <dialog id="dBiz"></dialog>
